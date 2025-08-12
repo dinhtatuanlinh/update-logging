@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package pb;
+
+import "rpc_create_operator_bff.proto";
+
+
+option go_package = "github.com/dinhtatuanlinh/bff/pb";
+
+service BffSource {
+  rpc RPCCreateOperator (BffCreateOperatorRequest) returns (BffCreateOperatorResponse) {}
+}

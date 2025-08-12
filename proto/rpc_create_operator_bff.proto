@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package pb;
+
+import "operator_bff.proto";
+
+option go_package = "github.com/dinhtatuanlinh/bff/pb";
+
+message BffCreateOperatorRequest {
+  string username = 1;
+  string full_name = 2;
+  string email = 3;
+  string phone_number = 4;
+  BffCreateRoleRequest role = 5;
+}
+
+message BffCreateRoleRequest {
+  optional int32 admin = 1;
+  optional int32 operator = 2;
+  optional int32 post = 3;
+  optional int32 notification = 4;
+}
+
+message BffCreateOperatorResponse {
+  Operator_bff operator = 1;
+}
+
+
