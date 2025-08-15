@@ -7,8 +7,10 @@ import (
 	"logging/config"
 	"logging/infrastructure/mail"
 	"logging/infrastructure/redis"
+	rpcmodule "logging/infrastructure/service"
 	"logging/internal/delivery/grpc/interceptor"
 	"logging/internal/usecase"
+	"logging/logger"
 	"logging/pb"
 	"logging/token"
 	"logging/worker"
@@ -22,16 +24,53 @@ import (
 	"github.com/rs/zerolog/log"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
-
-	rpcmodule "logging/infrastructure/service"
-	deliverygrpc "logging/internal/delivery/grpc"
-	deliveryapi "logging/internal/delivery/restful"
 	ucoperator "logging/internal/usecase/operator"
 
-	"logging/logger" // ← your logger package path
+	deliverygrpc "logging/internal/delivery/grpc"
+	deliveryapi "logging/internal/delivery/restful"
 )
 
 var interruptSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGINT}
+
+//func main() {
+//	logger.Init(logger.Options{
+//		Service:     "user-api",
+//		Environment: "local",
+//		Version:     "1.0.0",
+//		Pretty:      true,
+//		Level:       "debug",
+//		WithCaller:  true,
+//		FilePath:    "logs/app.log",
+//		AlsoStdout:  true,
+//	})
+//
+//	//ctx := context.Background()
+//	//
+//	//// Create a child logger with request_id
+//	//loggerWithReqID := log.Logger.With().Str("request_id", "example-req-123").Logger()
+//	//
+//	//// Store it in ctx under zerolog's internal ctxKey{}
+//	//ctx = loggerWithReqID.WithContext(ctx)
+//	//l := zerolog.Ctx(ctx)
+//	//l.Info().Msg("Hello from context logger")
+//
+//	// Global log
+//	//log.Info().Msg("Global log line")
+//	//// Contextual log with request_id
+//	//ctx := context.Background()
+//	//ctx = logger.WithRequestID(ctx, "example-req-123")
+//	//l := logger.From(ctx)
+//	//l.Info().Interface("logger_debug", l).Msg("logger structure")
+//
+//	// 2) Build the context
+//	ctx := context.Background()
+//	ctx = logger.WithRequestID(ctx, "example-req-123")
+//
+//	// 3) Log using the CONTEXTUAL logger (not the global log.Info)
+//	logger.From(ctx).Info().Msg("via logger.From(ctx)")
+//	log.Ctx(ctx).Info().Msg("via zerolog.Ctx(ctx)")
+//
+//}
 
 func main() {
 	config, err := config.LoadConfig(".")
@@ -40,8 +79,12 @@ func main() {
 	}
 
 	env := "prod"
+	alsoStdout := false
+	//pretty := false
 	if config.Environment == "local" {
 		env = "local"
+		alsoStdout = true
+		//pretty = true
 	}
 
 	// Make sure logs folder exists
@@ -56,12 +99,24 @@ func main() {
 		WithCaller:  true,
 
 		FilePath:   "logs/app.log",
-		MaxSizeMB:  100,   // rotate after 100MB
-		MaxBackups: 10,    // keep 10 old files
-		MaxAgeDays: 14,    // or use 0 to disable age-based deletion
-		Compress:   true,  // gzip old logs
-		AlsoStdout: false, // set true if you also want stdout
+		MaxSizeMB:  100,        // rotate after 100MB
+		MaxBackups: 10,         // keep 10 old files
+		MaxAgeDays: 14,         // or use 0 to disable age-based deletion
+		Compress:   true,       // gzip old logs
+		AlsoStdout: alsoStdout, // set true if you also want stdout
 	})
+
+	//// 2. Create a base context
+	//ctx := context.Background()
+	//
+	//// 3. Add request_id to the context
+	//ctx = logger.WithRequestID(ctx, "example-req-12345")
+	//
+	//// 4. Get the logger from context
+	//l := logger.From(ctx)
+	//log.Info().Msg("11111111111")
+	//// 5. Log something
+	//l.Info().Msg("@@@@@@@@@@@@@@@@@@@@@@")
 
 	createUploadDirectories(config)
 

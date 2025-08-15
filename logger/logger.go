@@ -33,10 +33,11 @@ type Options struct {
 type ctxKey string
 
 const (
-	ctxLoggerKey  ctxKey = "logger"
-	ctxReqIDKey   ctxKey = "req_id"
-	ctxUserIDKey  ctxKey = "user_id"
-	ctxTraceIDKey ctxKey = "trace_id"
+	ctxLoggerKey     ctxKey = "logger"
+	ctxReqIDKey      ctxKey = "request_id"
+	ctxOperatorIDKey ctxKey = "operator_id"
+	ctxTraceIDKey    ctxKey = "trace_id"
+	ctxApiIDKey      ctxKey = "api_id"
 )
 
 // Init sets the global logger (log.Logger) and base fields.
@@ -110,22 +111,27 @@ func With(kv ...any) zerolog.Logger {
 	return log.Logger.With().Fields(kvToMap(kv...)).Logger()
 }
 
-// IntoContext stores a logger into ctx (merging given fields).
+// IntoContext stores a logger into ctx (merging given fields) using zerolog's native context.
 func IntoContext(ctx context.Context, kv ...any) context.Context {
-	l := log.Ctx(ctx)
-	if l == nil {
-		ll := log.Logger.With().Fields(kvToMap(kv...)).Logger()
-		return context.WithValue(ctx, ctxLoggerKey, &ll)
+	fields := kvToMap(kv...)
+	if base := log.Ctx(ctx); base != nil && base.GetLevel() != zerolog.Disabled {
+		ll := base.With().Fields(fields).Logger()
+		return ll.WithContext(ctx) // ✅ store under zerolog's key
 	}
-	ll := l.With().Fields(kvToMap(kv...)).Logger()
-	return context.WithValue(ctx, ctxLoggerKey, &ll)
+	ll := log.Logger.With().Fields(fields).Logger()
+	return ll.WithContext(ctx) // ✅ store under zerolog's key
 }
 
+// From extracts the logger from ctx; falls back to global.
 // From extracts the logger from ctx; falls back to global.
 func From(ctx context.Context) *zerolog.Logger {
 	if ctx == nil {
 		return &log.Logger
 	}
+	if l := log.Ctx(ctx); l != nil { // ← zerolog-native context lookup
+		return l
+	}
+	// (optional) compat path if you still have old code that used your custom key:
 	if l, ok := ctx.Value(ctxLoggerKey).(*zerolog.Logger); ok && l != nil {
 		return l
 	}
@@ -136,8 +142,11 @@ func From(ctx context.Context) *zerolog.Logger {
 func WithRequestID(ctx context.Context, reqID string) context.Context {
 	return IntoContext(context.WithValue(ctx, ctxReqIDKey, reqID), "request_id", reqID)
 }
-func WithUserID(ctx context.Context, userID string) context.Context {
-	return IntoContext(context.WithValue(ctx, ctxUserIDKey, userID), "user_id", userID)
+func WithAPIID(ctx context.Context, apiID string) context.Context {
+	return IntoContext(context.WithValue(ctx, ctxApiIDKey, apiID), "api_id", apiID)
+}
+func WithOperatorID(ctx context.Context, operatorID string) context.Context {
+	return IntoContext(context.WithValue(ctx, ctxOperatorIDKey, operatorID), "operator_id", operatorID)
 }
 func WithTraceID(ctx context.Context, traceID string) context.Context {
 	return IntoContext(context.WithValue(ctx, ctxTraceIDKey, traceID), "trace_id", traceID)
@@ -149,8 +158,8 @@ func RequestID(ctx context.Context) string {
 	}
 	return ""
 }
-func UserID(ctx context.Context) string {
-	if v, ok := ctx.Value(ctxUserIDKey).(string); ok {
+func OperatorID(ctx context.Context) string {
+	if v, ok := ctx.Value(ctxOperatorIDKey).(string); ok {
 		return v
 	}
 	return ""

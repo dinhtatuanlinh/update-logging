@@ -27,8 +27,8 @@ type BFF000004RoleModel struct {
 }
 
 func (u *UseCaseOperator) CreateOperator(ctx context.Context, req *BFF000004CreateOperatorModel) (*operatorpb.CreateOperatorResponse, error) {
-	logger := slogging.New(ctx)
-	logger.Info().Caller().Msg("CreateOperator called")
+	//logger := slogging.New(ctx)
+	//logger.Info().Caller().Msg("CreateOperator called")
 
 	serviceReq := &operatorpb.CreateOperatorRequest{
 		Username:    req.Username,
@@ -42,10 +42,10 @@ func (u *UseCaseOperator) CreateOperator(ctx context.Context, req *BFF000004Crea
 			Notification: req.Role.Notification,
 		},
 	}
-	logger.Info().Caller().Msg("CreateOperator called")
+	//logger.Info().Caller().Msg("CreateOperator called")
 	serviceResp, err := u.client.OperatorAPI.CreateOperator(ctx, serviceReq)
 	if err != nil {
-		logger.Error(err).Caller().Msg("Failed to CreateOperator")
+		//logger.Error(err).Caller().Msg("Failed to CreateOperator")
 		return nil, err
 	}
 	taskPayload := &worker.PayloadSendOperatorVerification{
@@ -61,10 +61,10 @@ func (u *UseCaseOperator) CreateOperator(ctx context.Context, req *BFF000004Crea
 		asynq.Queue(worker.QueueCritical),
 		asynq.Retention(24 * time.Hour),
 	}
-	logger.Info().Caller().Msg("DistributeTaskSendOperatorVerification called")
+	//logger.Info().Caller().Msg("DistributeTaskSendOperatorVerification called")
 	err = u.taskDistributor.DistributeTaskSendOperatorVerification(ctx, taskPayload, opts...)
 	if err != nil {
-		logger.Error(err).Caller().Msg("Failed to DistributeTaskSendOperatorVerification")
+		//logger.Error(err).Caller().Msg("Failed to DistributeTaskSendOperatorVerification")
 		return nil, apperror.InternalServerError("failed to DistributeTaskSendOperatorVerification", err)
 	}
 	return serviceResp, nil

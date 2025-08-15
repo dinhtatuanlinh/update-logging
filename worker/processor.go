@@ -4,6 +4,8 @@ import (
 	"context"
 	"github.com/hibiken/asynq"
 	"github.com/rs/zerolog/log"
+	"logging/config"
+	"logging/infrastructure/mail"
 )
 
 const (

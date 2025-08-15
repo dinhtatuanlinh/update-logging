@@ -1,0 +1,44 @@
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - echo "Nothing to do"
+
+  pre_build:
+    commands:
+      - |
+        echo "-- Env variables:";
+        echo "  AMPLIFY_APP_ID                 = ${AMPLIFY_APP_ID}";
+        echo "  REDIRECT_PRE_SOURCE            = ${REDIRECT_PRE_SOURCE}";
+        echo "  REDIRECT_RELEASE_SOURCE        = ${REDIRECT_RELEASE_SOURCE}";
+        echo "  TARGET_TO_MAINTENANCE          = ${TARGET_TO_MAINTENANCE}";
+        if [ -z "$TARGET_TO_MAINTENANCE" ]; then
+          echo "skip BUILD (reason: TARGET_TO_MAINTENANCE is empty)";
+          exit 1;
+        fi
+
+  build:
+    commands:
+      - |
+        REWRITE_SOURCE="/maintenance/<*>"
+        REWRITE_STATUS="200"
+        REWRITE_TARGET="/maintenance.html"
+        REDIRECT_STATUS="302"
+        REDIRECT_TARGET="/maintenance"
+        REWRITE_REGEX='</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|html)$)([^.]+$)/>'
+        REDIRECT_REGEX="/index.html"
+        REDIRECT_SOURCE=""
+        if [ ${TARGET_TO_MAINTENANCE} = 'release' ]; then
+          REDIRECT_SOURCE=$REDIRECT_RELEASE_SOURCE
+        elif [ ${TARGET_TO_MAINTENANCE} = 'pre' ]; then
+          REDIRECT_SOURCE=$REDIRECT_PRE_SOURCE
+        else
+          echo "reason: TARGET_TO_MAINTENANCE is unkown string";
+          exit 1;
+        fi
+        aws amplify update-app --app-id "${AMPLIFY_APP_ID}" --custom-rules '[{"source":"'${REWRITE_SOURCE}'", "status":"'${REWRITE_STATUS}'", "target":"'${REWRITE_TARGET}'"},{"source":"'${REDIRECT_SOURCE}'", "status":"'${REDIRECT_STATUS}'", "target":"'${REDIRECT_TARGET}'"},{"source":"'${REWRITE_REGEX}'", "status":"'${REWRITE_STATUS}'", "target":"'${REDIRECT_REGEX}'"}]'
+
+  post_build:
+    commands:
+      - echo "Nothing to do with the post_build phase"

@@ -15,8 +15,8 @@ import (
 )
 
 func (o *Operator) CreateOperator(ctx context.Context, req *operatorpb.CreateOperatorRequest) (*operatorpb.CreateOperatorResponse, error) {
-	logger := slogging.New(ctx)
-	logger.Info().Caller().Msg("CreateOperator called")
+	//logger := slogging.New(ctx)
+	//logger.Info().Caller().Msg("CreateOperator called")
 	requestID, _ := ctx.Value(config.XRequestID).(string)
 	operator, _ := ctx.Value(config.XOperator).(string)
 	role, _ := ctx.Value(config.XRole).(*token.Role)
@@ -28,14 +28,14 @@ func (o *Operator) CreateOperator(ctx context.Context, req *operatorpb.CreateOpe
 
 	for o.Conn.GetState() != connectivity.Ready {
 		if !o.Conn.WaitForStateChange(ctx, o.Conn.GetState()) {
-			logger.Error(ctx.Err()).Caller().Msg("connection state did not change")
+			//logger.Error(ctx.Err()).Caller().Msg("connection state did not change")
 			return nil, ctx.Err()
 		}
 	}
 
 	roleJson, err := json.Marshal(&role)
 	if err != nil {
-		logger.Error(err).Caller().Msg("Failed to marshaling JSON")
+		//logger.Error(err).Caller().Msg("Failed to marshaling JSON")
 		return nil, err
 	}
 	// Prepare metadata
@@ -48,7 +48,7 @@ func (o *Operator) CreateOperator(ctx context.Context, req *operatorpb.CreateOpe
 	resp, err := client.RPCCreateOperator(ctx, req)
 	if err != nil {
 		if errDetail, extractErr := extractErrorDetails(err); extractErr == nil {
-			logger.Error(err).Caller().Msg("Failed to client.RPCCreateOperator")
+			//logger.Error(err).Caller().Msg("Failed to client.RPCCreateOperator")
 			return nil, apperror.HandleGRPCServiceError(errors.New(errDetail.InternalError), errDetail.Message, errDetail.GrpcCode)
 		}
 		// If we can't extract error details, return the original error

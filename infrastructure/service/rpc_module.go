@@ -55,7 +55,7 @@ func NewRPCModule(config config.Config) *RPCModule {
 		log.Fatalf("failed to create operator gRPC client: %v", err)
 	}
 	operatorConn.Connect()
-	go monitorReconnect(operatorConn, "Operator")
+	//go monitorReconnect(operatorConn, "Operator")
 	operatorClient := &operator.Operator{Conn: operatorConn}
 
 	return &RPCModule{

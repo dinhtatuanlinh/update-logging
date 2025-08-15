@@ -1,13 +1,13 @@
 package middleware
 
 import (
-	"logging/config"
-	"logging/internal/apperror"
-	"logging/logger"
-
+	"bytes"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
 	"io"
+	"logging/config"
+	"logging/internal/apperror"
+	"logging/logger"
 	"net/http"
 	"time"
 )
@@ -23,12 +23,8 @@ func HttpLogger() gin.HandlerFunc {
 			apperror.AbortWithHTTPError(gctx, apperror.UnauthorizedError("failed to read body", err))
 			return
 		}
-
-		//// Store raw body in Gin context
-		//gctx.Set("rawBody", bodyBytes)
-		//
 		//// Replace body so handlers can use it
-		//gctx.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+		gctx.Request.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
 
 		requestID := gctx.GetHeader(config.XRequestID)
 		if requestID == "" {
@@ -36,12 +32,15 @@ func HttpLogger() gin.HandlerFunc {
 			apperror.AbortWithHTTPError(gctx, apperror.BadRequestError("requestID is empty", nil))
 			return
 		}
+		operatorID := gctx.GetHeader(config.XOperator)
+
 		ctx := gctx.Request.Context()
 		ctx = logger.WithRequestID(ctx, requestID)
+		ctx = logger.WithOperatorID(ctx, operatorID)
 
 		// replace request context
 		gctx.Request = gctx.Request.WithContext(ctx)
-		
+
 		gctx.Next()
 		duration := time.Since(startTime)
 

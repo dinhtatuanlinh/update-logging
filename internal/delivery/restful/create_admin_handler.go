@@ -1,21 +1,22 @@
 package restful
 
 import (
-	"logging/config"
+	"logging/internal/apperror"
+	"logging/internal/usecase/operator"
+	"logging/logger"
 
 	"net/http"
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/rs/zerolog/log"
 )
 
 type BFF000001CreateAdminRequest struct {
-	Username    string `json:"username" binding:"required,usernameValidator"`
-	FullName    string `json:"fullName" binding:"required,fullNameValidator"`
-	Email       string `json:"email" binding:"required,email"`
-	PhoneNumber string `json:"phoneNumber" binding:"required,phoneNumberValidator"`
-	Password    string `json:"password" binding:"required,passwordValidator"`
+	Username    string `json:"username"`
+	FullName    string `json:"fullName"`
+	Email       string `json:"email"`
+	PhoneNumber string `json:"phoneNumber"`
+	Password    string `json:"password"`
 }
 
 type BFF000001AdminResponse struct {
@@ -36,10 +37,10 @@ type BFF000001RoleResponse struct {
 }
 
 func (s *Server) CreateAdminHandler(gctx *gin.Context) {
-	log.Info().Str(config.Api, "bff000001").Caller().Msg("CreateAdminHandler called")
-	gctx.JSON(http.StatusOK, gin.H{
-		"message": "This endpoint is not implemented yet",
-	})
+	ctx := gctx.Request.Context()
+	ctx = logger.WithAPIID(ctx, "bff000001")
+	log := logger.From(ctx)
+	log.Info().Msg("CreateAdminHandler called")
 	//apiID := "bff000001"
 	//ctx, err := s.SetContextValues(gctx, apiID)
 	//if err != nil {
@@ -49,42 +50,42 @@ func (s *Server) CreateAdminHandler(gctx *gin.Context) {
 	//}
 	//logger := slogging.New(ctx)
 	//logger.Info().Caller().Msg("CreateAdminHandler called")
-	//
-	//var ipt BFF000001CreateAdminRequest
-	//logger.Info().Caller().Msg("Binding data")
-	//if err := gctx.ShouldBindJSON(&ipt); err != nil {
-	//	logger.Error(err).Caller().Msg("Failed to bind data")
-	//	apperror.HandleHTTPError(gctx, apperror.BadRequestError("Failed to bind data", err))
-	//	return
-	//}
-	//
-	//request := &operator.BFF000001CreateAdminModel{
-	//	Username:    ipt.Username,
-	//	FullName:    ipt.FullName,
-	//	Email:       ipt.Email,
-	//	PhoneNumber: ipt.PhoneNumber,
-	//	Password:    ipt.Password,
-	//}
-	//logger.Info().Caller().Msg("CreateAdmin called")
-	//operatorResult, err := s.UseCase.UseCaseOperator.CreateAdmin(ctx, request)
-	//if err != nil {
-	//	logger.Error(err).Caller().Msg("Failed to CreateAdmin")
-	//	apperror.HandleHTTPError(gctx, err)
-	//	return
-	//}
-	//passwordChangedAt := operatorResult.Operator.PasswordChangedAt.AsTime()
-	//gctx.JSON(http.StatusOK, BFF000001AdminResponse{
-	//	OperatorID:        operatorResult.Operator.OperatorId,
-	//	Username:          operatorResult.Operator.Username,
-	//	FullName:          operatorResult.Operator.FullName,
-	//	Email:             operatorResult.Operator.Email,
-	//	PasswordChangedAt: &passwordChangedAt,
-	//	Role: BFF000001RoleResponse{
-	//		RoleID:       operatorResult.Operator.Role.RoleId,
-	//		Admin:        operatorResult.Operator.Role.Admin,
-	//		Operator:     operatorResult.Operator.Role.Operator,
-	//		Post:         operatorResult.Operator.Role.Post,
-	//		Notification: operatorResult.Operator.Role.Notification,
-	//	},
-	//})
+
+	var ipt BFF000001CreateAdminRequest
+	log.Info().Msg("Binding data")
+	if err := gctx.ShouldBindJSON(&ipt); err != nil {
+		log.Error().Err(err).Msg("Failed to bind JSON")
+		apperror.HandleHTTPError(gctx, apperror.BadRequestError("Failed to bind data", err))
+		return
+	}
+
+	request := &operator.BFF000001CreateAdminModel{
+		Username:    ipt.Username,
+		FullName:    ipt.FullName,
+		Email:       ipt.Email,
+		PhoneNumber: ipt.PhoneNumber,
+		Password:    ipt.Password,
+	}
+	log.Info().Msg("CreateAdmin called")
+	operatorResult, err := s.UseCase.UseCaseOperator.CreateAdmin(ctx, request)
+	if err != nil {
+		log.Error().Err(err).Msg("Failed to CreateAdmin")
+		apperror.HandleHTTPError(gctx, err)
+		return
+	}
+	passwordChangedAt := operatorResult.Operator.PasswordChangedAt.AsTime()
+	gctx.JSON(http.StatusOK, BFF000001AdminResponse{
+		OperatorID:        operatorResult.Operator.OperatorId,
+		Username:          operatorResult.Operator.Username,
+		FullName:          operatorResult.Operator.FullName,
+		Email:             operatorResult.Operator.Email,
+		PasswordChangedAt: &passwordChangedAt,
+		Role: BFF000001RoleResponse{
+			RoleID:       operatorResult.Operator.Role.RoleId,
+			Admin:        operatorResult.Operator.Role.Admin,
+			Operator:     operatorResult.Operator.Role.Operator,
+			Post:         operatorResult.Operator.Role.Post,
+			Notification: operatorResult.Operator.Role.Notification,
+		},
+	})
 }

@@ -58,7 +58,7 @@ func (server *Server) setupRouter() {
 	//router.Use(cors.Default())
 
 	router.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{server.config.DashboardFrontendAddress, server.config.UserFrontendAddress, "http://dashboard:3000", "http://fes:3001", "http://localhost:3000", "http://localhost:3001", "https://fes.noteatext.com"}, // ✅ specific origin only
+		AllowOrigins:     []string{"http://dashboard:3000", "http://fes:3001", "http://localhost:3000", "http://localhost:3001", "https://fes.noteatext.com"}, // ✅ specific origin only
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "x-request-id"},
 		ExposeHeaders:    []string{"Content-Length"},
